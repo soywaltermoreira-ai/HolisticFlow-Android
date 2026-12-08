@@ -1,3 +1,4 @@
+
 name: Generar APK de HolisticFlow
 
 on:
@@ -22,22 +23,14 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Preparar Android SDK
+      - name: Extraer proyecto
         shell: bash
         run: |
-          SDKMANAGER="$(find "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager | head -n 1)"
-          test -n "$SDKMANAGER"
-          yes | "$SDKMANAGER" --licenses
-          "$SDKMANAGER" --install "platform-tools" "platforms;android-35" "build-tools;35.0.0"
-
-      - name: Extraer proyecto HolisticFlow
-        shell: bash
-        run: |
-          ZIP_FILE="$(find . -maxdepth 1 -type f -name '*.zip' -print -quit)"
+          ZIP_FILE=$(find . -maxdepth 1 -type f -name '*.zip' -print -quit)
           test -n "$ZIP_FILE"
           mkdir extracted
           unzip -q "$ZIP_FILE" -d extracted
-          PROJECT_DIR="$(find extracted -type f -name package.json -printf '%h\n' | head -n 1)"
+          PROJECT_DIR=$(find extracted -type f -name package.json -printf '%h\n' | head -n 1)
           test -n "$PROJECT_DIR"
           echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
 
@@ -45,11 +38,11 @@ jobs:
         run: npm install
         working-directory: ${{ env.PROJECT_DIR }}
 
-      - name: Crear proyecto Android
+      - name: Preparar Android
         run: npx cap add android
         working-directory: ${{ env.PROJECT_DIR }}
 
-      - name: Sincronizar HolisticFlow
+      - name: Sincronizar aplicación
         run: npx cap sync android
         working-directory: ${{ env.PROJECT_DIR }}
 
@@ -60,7 +53,7 @@ jobs:
           ./gradlew assembleDebug
           cp app/build/outputs/apk/debug/app-debug.apk "$GITHUB_WORKSPACE/HolisticFlow.apk"
 
-      - name: Publicar HolisticFlow
+      - name: Publicar APK
         uses: actions/upload-artifact@v4
         with:
           name: HolisticFlow
