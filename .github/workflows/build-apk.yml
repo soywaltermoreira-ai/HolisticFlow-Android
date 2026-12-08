@@ -1,62 +1,53 @@
-
 name: Generar APK de HolisticFlow
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - main
 
 jobs:
   build:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Descargar repositorio
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
 
-      - name: Configurar Node
-        uses: actions/setup-node@v4
-        with:
-          node-version: 20
-
-      - name: Configurar Java
-        uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: '17'
-
-      - name: Extraer proyecto
-        shell: bash
+      - name: Asegurar www/index.html
         run: |
-          ZIP_FILE=$(find . -maxdepth 1 -type f -name '*.zip' -print -quit)
-          test -n "$ZIP_FILE"
-          mkdir extracted
-          unzip -q "$ZIP_FILE" -d extracted
-          PROJECT_DIR=$(find extracted -type f -name package.json -printf '%h\n' | head -n 1)
-          test -n "$PROJECT_DIR"
-          echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
+          mkdir -p www
+          if [ ! -f "www/index.html" ] && [ -f "index.html" ]; then
+            cp index.html www/index.html
+          fi
 
-      - name: Instalar dependencias
-        run: npm install
-        working-directory: ${{ env.PROJECT_DIR }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
 
-      - name: Preparar Android
-        run: npx cap add android
-        working-directory: ${{ env.PROJECT_DIR }}
+      - uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '21'
 
-      - name: Sincronizar aplicación
-        run: npx cap sync android
-        working-directory: ${{ env.PROJECT_DIR }}
+      - uses: android-actions/setup-android@v3
 
-      - name: Compilar APK
-        working-directory: ${{ env.PROJECT_DIR }}/android
+      - run: sdkmanager --install "platforms;android-35" "build-tools;35.0.0"
+
+      - run: npm install
+
+      - run: npx cap add android
+
+      - run: npx cap sync android
+
+      - working-directory: android
         run: |
           chmod +x gradlew
           ./gradlew assembleDebug
-          cp app/build/outputs/apk/debug/app-debug.apk "$GITHUB_WORKSPACE/HolisticFlow.apk"
 
-      - name: Publicar APK
-        uses: actions/upload-artifact@v4
+      - run: cp android/app/build/outputs/apk/debug/app-debug.apk ./HolisticFlow.apk
+
+      - uses: actions/upload-artifact@v4
         with:
-          name: HolisticFlow
+          name: HolisticFlow-APK
           path: HolisticFlow.apk
-          retention-days: 14
           
