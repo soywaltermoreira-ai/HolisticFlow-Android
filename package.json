@@ -1,0 +1,19 @@
+{
+  "name": "holisticflow-android",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Aplicación Android de HolisticFlow empaquetada con Capacitor",
+  "scripts": {
+    "build": "echo 'El contenido web está listo en www/'",
+    "android:add": "cap add android",
+    "android:sync": "cap sync android",
+    "android:open": "cap open android"
+  },
+  "dependencies": {
+    "@capacitor/core": "7.4.3"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "7.4.3",
+    "@capacitor/android": "7.4.3"
+  }
+}
